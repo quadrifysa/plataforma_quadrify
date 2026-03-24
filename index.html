@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simulação de Sistema Eleitoral 2026 PSB</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card-bg: #151a2c;
+      --accent: #facc15;
+      --accent-soft: rgba(250, 204, 21, 0.12);
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --border-soft: #1f2937;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #111827 0, #020617 55%, #000 100%);
+      color: var(--text-main);
+      padding: 28px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .page {
+      max-width: 1600px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 2.1rem;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.03em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      margin-bottom: 1.6rem;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, var(--accent-soft), #020617 60%);
+      border-radius: 18px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.9);
+      padding: 20px 22px 24px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--text-muted);
+    }
+
+    .table-wrapper {
+      margin-top: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      overflow-x: auto;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 1700px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.8);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      cursor: pointer;
+      user-select: none;
+      white-space: normal;
+    }
+
+    td {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .UF {
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      font-size: 0.88rem;
+    }
+
+    .sinal {
+      font-size: 1rem;
+    }
+
+    .link-cell {
+      min-width: 760px;
+      max-width: 1100px;
+      white-space: normal;
+      word-break: break-all;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    .link-cell a {
+      color: #60a5fa;
+      text-decoration: none;
+      font-size: 0.82rem;
+    }
+
+    .link-cell a:hover {
+      text-decoration: underline;
+    }
+
+    .legend {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(55, 65, 81, 0.8);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+    }
+
+    .dot-green { background: var(--green); }
+    .dot-yellow { background: var(--yellow); }
+    .dot-red { background: var(--red); }
+
+    @media (max-width: 1100px) {
+      body { padding: 16px; }
+      .card { padding: 16px; }
+      table { min-width: 1700px; }
+    }
+
+    /* =========================
+       BLOQUEIO POR SENHA (simples)
+       ========================= */
+    #lockOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999999;
+      padding: 18px;
+    }
+
+    .lockCard {
+      width: min(520px, 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: radial-gradient(circle at top left, rgba(250, 204, 21, 0.12), rgba(15, 23, 42, 0.92) 60%);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+      padding: 18px 18px 16px;
+    }
+
+    .lockTitle {
+      font-size: 1.05rem;
+      font-weight: 650;
+      margin-bottom: 6px;
+    }
+
+    .lockHint {
+      color: rgba(156, 163, 175, 0.95);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      line-height: 1.35;
+    }
+
+    .lockRow {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .lockInput {
+      flex: 1;
+      background: rgba(2, 6, 23, 0.75);
+      color: #f9fafb;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      border-radius: 12px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .lockInput:focus {
+      border-color: rgba(96, 165, 250, 0.9);
+    }
+
+    .lockBtn {
+      background: rgba(250, 204, 21, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.2);
+      color: #0b1020;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .lockBtn:hover { filter: brightness(1.03); }
+
+    .lockError {
+      display: none;
+      margin-top: 10px;
+      color: rgba(239, 68, 68, 0.95);
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- ======= OVERLAY DE SENHA (entra antes de tudo) ======= -->
+  <div id="lockOverlay" aria-hidden="true">
+    <div class="lockCard">
+      <div class="lockTitle">Acesso restrito</div>
+      <div class="lockHint">Digite a senha para visualizar este relatório.</div>
+
+      <div class="lockRow">
+        <input id="lockPassword" class="lockInput" type="password" placeholder="Senha" autocomplete="current-password" />
+        <button id="lockBtn" class="lockBtn">Entrar</button>
+      </div>
+
+      <div id="lockError" class="lockError">Senha incorreta. Tente novamente.</div>
+    </div>
+  </div>
+
+  <div class="page">
+    <h1>Simulação de Sistema Eleitoral 2026 PSB</h1>
+    <p class="subtitle">
+      Colunas na ordem: expectativa, cadeiras 2022, cadeiras 2026, votos 2022,
+      votos necessários para a obtenção de mais uma cadeira em 2022, votos 2026,
+      valor do quociente eleitoral, recurso partidário, sinal e link.
+    </p>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Mapa de Prioridades por Estado</span>
+        </div>
+        <span class="badge">PSB · 2026 · Câmara dos Deputados</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="tabela-estados">
+          <thead>
+            <tr>
+              <th onclick="sortTable(0)">UF</th>
+              <th onclick="sortTable(1)">Expectativa de cadeira</th>
+              <th onclick="sortTable(2)">Cadeiras efetivas 2022</th>
+              <th onclick="sortTable(3)">Cadeiras efetivas após inserir novos candidatos</th>
+              <th onclick="sortTable(4)">Votos em 2022</th>
+              <th onclick="sortTable(5)">Votos necessários para a obtenção de mais uma cadeira em 2022</th>
+              <th onclick="sortTable(6)">Votos em 2026 após as novas contratações</th>
+              <th onclick="sortTable(7)">Valor do quociente eleitoral</th>
+              <th onclick="sortTable(8)">Recurso partidário após inserir novos candidatos</th>
+              <th onclick="sortTable(9)">Sinal</th>
+              <th onclick="sortTable(10)">Link</th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <tr>
+              <td class="UF">PE</td>
+              <td data-sort="4.2">4,2</td>
+              <td data-sort="4">4</td>
+              <td data-sort="5">5</td>
+              <td data-sort="727527">727.527</td>
+              <td data-sort="54394">54.394</td>
+              <td data-sort="892000">892.000</td>
+              <td data-sort="2119144.04">R$ 2.119.144</td>
+              <td data-sort="9508720.0">R$ 9.508.720</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_PE_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_PE_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">SP</td>
+              <td data-sort="3.21">3,21</td>
+              <td data-sort="2">2</td>
+              <td data-sort="4">4</td>
+              <td data-sort="733141">733.141</td>
+              <td data-sort="157471">157.471</td>
+              <td data-sort="1235328">1.235.328</td>
+              <td data-sort="3559342.02">R$ 3.559.342</td>
+              <td data-sort="13168596.48">R$ 13.168.596</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_SP_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_SP_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">ES</td>
+              <td data-sort="2.07">2,07</td>
+              <td data-sort="1">1</td>
+              <td data-sort="2">2</td>
+              <td data-sort="194538">194.538</td>
+              <td data-sort="56888">56.888</td>
+              <td data-sort="316000">316.000</td>
+              <td data-sort="2222002.38">R$ 2.222.002</td>
+              <td data-sort="3368560.0">R$ 3.368.560</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_ES_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_ES_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">RS</td>
+              <td data-sort="1.78">1,78</td>
+              <td data-sort="1">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="193200">193.200</td>
+              <td data-sort="127464">127.464</td>
+              <td data-sort="246000">246.000</td>
+              <td data-sort="2114741.46">R$ 2.114.741</td>
+              <td data-sort="2622360.0">R$ 2.622.360</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_RS_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_RS_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">DF</td>
+              <td data-sort="1.48">1,48</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1">1</td>
+              <td data-sort="137122">137.122</td>
+              <td data-sort="1298">1.298</td>
+              <td data-sort="180000">180.000</td>
+              <td data-sort="2149066.66">R$ 2.149.067</td>
+              <td data-sort="1918800.0">R$ 1.918.800</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_DF_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_DF_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">CE</td>
+              <td data-sort="1.47">1,47</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1">1</td>
+              <td data-sort="169478">169.478</td>
+              <td data-sort="19575">19.575</td>
+              <td data-sort="220000">220.000</td>
+              <td data-sort="2462929.04">R$ 2.462.929</td>
+              <td data-sort="2345200.0">R$ 2.345.200</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/ceara_psb/" target="_blank">https://quadrifysa.github.io/ceara_psb/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">MG</td>
+              <td data-sort="1.22">1,22</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1">1</td>
+              <td data-sort="110298">110.298</td>
+              <td data-sort="73042">73.042</td>
+              <td data-sort="294800">294.800</td>
+              <td data-sort="2248876.24">R$ 2.248.876</td>
+              <td data-sort="3142568.0">R$ 3.142.568</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_MG_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_MG_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">PR</td>
+              <td data-sort="1.13">1,13</td>
+              <td data-sort="1">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="183490">183.490</td>
+              <td data-sort="115633">115.633</td>
+              <td data-sort="296000">296.000</td>
+              <td data-sort="2023161.4000000001">R$ 2.023.161</td>
+              <td data-sort="3155360.0">R$ 3.155.360</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_PR_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_PR_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">BA</td>
+              <td data-sort="1.11">1,11</td>
+              <td data-sort="1">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="194702">194.702</td>
+              <td data-sort="157499">157.499</td>
+              <td data-sort="325000">325.000</td>
+              <td data-sort="2175300.92">R$ 2.175.301</td>
+              <td data-sort="3464500.0">R$ 3.464.500</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_BA_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_BA_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">MA</td>
+              <td data-sort="1.0">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="277012">277.012</td>
+              <td data-sort="36008">36.008</td>
+              <td data-sort="244000">244.000</td>
+              <td data-sort="2195853.4">R$ 2.195.853</td>
+              <td data-sort="2601040.0">R$ 2.601.040</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_MA_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_MA_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">PA</td>
+              <td data-sort="1.0">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="0">0</td>
+              <td data-sort="190408">190.408</td>
+              <td data-sort="190409">190.409</td>
+              <td data-sort="0">0</td>
+              <td data-sort="2835250.86">R$ 2.835.251</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🟢</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_PA_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_PA_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">MT</td>
+              <td data-sort="0.89">0,89</td>
+              <td data-sort="1">1</td>
+              <td data-sort="0">0</td>
+              <td data-sort="150534">150.534</td>
+              <td data-sort="122126">122.126</td>
+              <td data-sort="0">0</td>
+              <td data-sort="2305587.44">R$ 2.305.587</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🟡</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_MT_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_MT_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">AL</td>
+              <td data-sort="0.76">0,76</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="117921">117.921</td>
+              <td data-sort="12436">12.436</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1955235.8800000001">R$ 1.955.236</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🟡</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_AL_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_AL_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">RJ</td>
+              <td data-sort="0.74">0,74</td>
+              <td data-sort="1">1</td>
+              <td data-sort="0">0</td>
+              <td data-sort="214135">214.135</td>
+              <td data-sort="93186">93.186</td>
+              <td data-sort="54600">54.600</td>
+              <td data-sort="1987386.44">R$ 1.987.386</td>
+              <td data-sort="582036.0">R$ 582.036</td>
+              <td class="sinal">🟡</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_RJ_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_RJ_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">PB</td>
+              <td data-sort="0.55">0,55</td>
+              <td data-sort="1">1</td>
+              <td data-sort="1">1</td>
+              <td data-sort="237099">237.099</td>
+              <td data-sort="46174">46.174</td>
+              <td data-sort="197864">197.864</td>
+              <td data-sort="1962633.92">R$ 1.962.634</td>
+              <td data-sort="2109230.24">R$ 2.109.230</td>
+              <td class="sinal">🟡</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_PB_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_PB_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">GO</td>
+              <td data-sort="0.4">0,4</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1">1</td>
+              <td data-sort="78959">78.959</td>
+              <td data-sort="64735">64.735</td>
+              <td data-sort="210000">210.000</td>
+              <td data-sort="2156859.12">R$ 2.156.859</td>
+              <td data-sort="2238600.0">R$ 2.238.600</td>
+              <td class="sinal">🟡</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_GO_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_GO_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">AP</td>
+              <td data-sort="0.1825">0,1825</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="15632">15.632</td>
+              <td data-sort="16813">16.813</td>
+              <td data-sort="0">0</td>
+              <td data-sort="563668.8200000001">R$ 563.669</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_AP_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_AP_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">RN</td>
+              <td data-sort="0.06">0,06</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="100539">100.539</td>
+              <td data-sort="57815">57.815</td>
+              <td data-sort="0">0</td>
+              <td data-sort="2484877.98">R$ 2.484.878</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_RN_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_RN_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">RO</td>
+              <td data-sort="0.02">0,02</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="35727">35.727</td>
+              <td data-sort="35620">35.620</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1158134.3800000001">R$ 1.158.134</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_RO_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_RO_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">SC</td>
+              <td data-sort="0.01">0,01</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="63485">63.485</td>
+              <td data-sort="121970">121.970</td>
+              <td data-sort="0">0</td>
+              <td data-sort="2644905.9">R$ 2.644.906</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_SC_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_SC_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">AC</td>
+              <td data-sort="0.0025">0,0025</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="6321">6.321</td>
+              <td data-sort="29338">29.338</td>
+              <td data-sort="41000">41.000</td>
+              <td data-sort="578635.46">R$ 578.635</td>
+              <td data-sort="437060.0">R$ 437.060</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_AC_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_AC_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">TO</td>
+              <td data-sort="0.002">0,002</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="14726">14.726</td>
+              <td data-sort="49939">49.939</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1106156.22">R$ 1.106.156</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_TO_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_TO_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">AM</td>
+              <td data-sort="0.0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="3368">3.368</td>
+              <td data-sort="158305">158.305</td>
+              <td data-sort="0">0</td>
+              <td data-sort="2633648.94">R$ 2.633.649</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_AM_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_AM_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">MS</td>
+              <td data-sort="0.0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="8599">8.599</td>
+              <td data-sort="96382">96.382</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1831931.66">R$ 1.831.932</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_MS_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_MS_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">PI</td>
+              <td data-sort="0.0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="149816">149.816</td>
+              <td data-sort="0">0</td>
+              <td data-sort="2086673.68">R$ 2.086.674</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_PI_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_PI_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">RR</td>
+              <td data-sort="0.0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="24644">24.644</td>
+              <td data-sort="0">0</td>
+              <td data-sort="388471.72000000003">R$ 388.472</td>
+              <td data-sort="0.0">R$ 0</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_RR_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_RR_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+
+            <tr>
+              <td class="UF">SE</td>
+              <td data-sort="0.0">0</td>
+              <td data-sort="0">0</td>
+              <td data-sort="1">1</td>
+              <td data-sort="17263">17.263</td>
+              <td data-sort="82704">82.704</td>
+              <td data-sort="210000">210.000</td>
+              <td data-sort="1587828.32">R$ 1.587.828</td>
+              <td data-sort="2238600.0">R$ 2.238.600</td>
+              <td class="sinal">🔴</td>
+              <td class="link-cell">
+                <a href="https://quadrifysa.github.io/quadrify---psb/resultado_SE_2022_2026_a/" target="_blank">https://quadrifysa.github.io/quadrify---psb/resultado_SE_2022_2026_a/</a>
+              </td>
+            </tr>
+    
+          </tbody>
+        </table>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item">
+          <span class="dot dot-green"></span>
+          Verde · Campo favorável
+        </span>
+        <span class="legend-item">
+          <span class="dot dot-yellow"></span>
+          Amarelo · Competitivo / atenção
+        </span>
+        <span class="legend-item">
+          <span class="dot dot-red"></span>
+          Vermelho · Baixa tração atual
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sortDirections = {};
+
+    function sortTable(colIndex) {
+      const table = document.getElementById("tabela-estados");
+      const tbody = table.tBodies[0];
+      const rowsArray = Array.from(tbody.rows);
+
+      const currentDirection = sortDirections[colIndex] || "desc";
+      const newDirection = currentDirection === "asc" ? "desc" : "asc";
+      sortDirections[colIndex] = newDirection;
+
+      const getCellValue = (row, index) => {
+        const cell = row.cells[index];
+        if (!cell) return "";
+
+        const dataSort = cell.getAttribute("data-sort");
+        if (dataSort !== null) {
+          const num = parseFloat(dataSort);
+          if (!isNaN(num)) return num;
+        }
+
+        let text = cell.textContent.trim();
+        const numeric = parseFloat(text.replace(/\./g, "").replace(",", "."));
+        if (!isNaN(numeric)) return numeric;
+
+        return text.toLowerCase();
+      };
+
+      rowsArray.sort((a, b) => {
+        const valA = getCellValue(a, colIndex);
+        const valB = getCellValue(b, colIndex);
+
+        if (typeof valA === "number" && typeof valB === "number") {
+          return newDirection === "asc" ? valA - valB : valB - valA;
+        }
+
+        if (valA < valB) return newDirection === "asc" ? -1 : 1;
+        if (valA > valB) return newDirection === "asc" ? 1 : -1;
+        return 0;
+      });
+
+      rowsArray.forEach(row => tbody.appendChild(row));
+    }
+
+    /* =========================
+       SENHA SIMPLES (cosmética)
+       ========================= */
+    const LOCK_KEY = "quadrify_lock_ok_v1";
+    const SENHA_CORRETA = '1234'; // senha vinda do Python
+
+    function unlockPage() {
+      const overlay = document.getElementById("lockOverlay");
+      if (overlay) overlay.style.display = "none";
+      document.body.style.overflow = "auto";
+    }
+
+    function lockPage() {
+      const overlay = document.getElementById("lockOverlay");
+      if (overlay) overlay.style.display = "flex";
+      document.body.style.overflow = "hidden";
+    }
+
+    function tryUnlock() {
+      const input = document.getElementById("lockPassword");
+      const err = document.getElementById("lockError");
+      const typed = (input?.value || "").trim();
+
+      if (typed === SENHA_CORRETA) {
+        localStorage.setItem(LOCK_KEY, "1");
+        if (err) err.style.display = "none";
+        unlockPage();
+      } else {
+        if (err) err.style.display = "block";
+        if (input) {
+          input.value = "";
+          input.focus();
+        }
+      }
+    }
+
+    (function initLock() {
+      const ok = localStorage.getItem(LOCK_KEY) === "1";
+      if (ok) unlockPage(); else lockPage();
+
+      const btn = document.getElementById("lockBtn");
+      const input = document.getElementById("lockPassword");
+
+      if (btn) btn.addEventListener("click", tryUnlock);
+      if (input) {
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") tryUnlock();
+        });
+        setTimeout(() => input.focus(), 50);
+      }
+    })();
+  </script>
+</body>
+</html>
